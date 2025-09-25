@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>247SNEAKS – Demo UI Interaktif</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      :root {
+        --glass-bg: rgba(255, 255, 255, 0.75);
+        --bg-color-from: rgba(255, 255, 255, 0.7);
+        --bg-color-to: rgba(245, 245, 245, 0.95);
+      }
+      html,
+      body {
+        height: 100%;
+        scroll-behavior: smooth;
+      }
+      .bg-fade {
+        transition: background-image 0.5s ease-in-out, opacity 0.4s ease;
+      }
+      .card-float {
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+      }
+      .card-float:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+      }
+      .glass {
+        background: var(--glass-bg);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+      }
+      .fade-in {
+        animation: fadeIn 0.45s ease;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .slide-up {
+        animation: slideUp 0.45s ease;
+      }
+      @keyframes slideUp {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .overlay {
+        background-color: rgba(0, 0, 0, 0.5);
+        transition: opacity 0.3s;
+      }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+
+      /* --- PERUBAHAN 1: Style untuk Image Modal --- */
+      #imageModal {
+        transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+      }
+      #imageModal.hidden {
+        opacity: 0;
+        visibility: hidden;
+      }
+      #imageModal.visible {
+        opacity: 1;
+        visibility: visible;
+      }
+      #modalImage {
+        max-width: 90vw;
+        max-height: 85vh;
+        animation: zoomIn 0.3s ease-in-out;
+      }
+      @keyframes zoomIn {
+        from {
+          transform: scale(0.9);
+          opacity: 0;
+        }
+        to {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+
+  <body class="bg-gray-100 text-gray-900">
+    <!-- Area background dinamis -->
+    <div class="fixed inset-0 -z-10">
+      <div
+        id="bgImage"
+        class="absolute inset-0 bg-fade bg-cover bg-center opacity-70"
+      ></div>
+      <div
+        class="absolute inset-0 bg-gradient-to-b from-[var(--bg-color-from)] to-[var(--bg-color-to)]"
+      ></div>
+    </div>
+
+    <!-- Semua Modal -->
+    <div
+      id="cartModal"
+      class="fixed inset-0 z-50 flex items-center justify-center px-4 py-6 opacity-0 pointer-events-none transition-all"
+    >
+      <div class="overlay absolute inset-0" onclick="closeCartModal()"></div>
+      <div
+        class="bg-white rounded-3xl glass border border-gray-200 w-full max-w-3xl max-h-[80vh] overflow-y-auto relative z-10"
+      >
+        <div class="p-6">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">Keranjang Belanja</h2>
+            <button
+              onclick="closeCartModal()"
+              class="text-gray-500 hover:text-gray-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke-width="1.5"
+                stroke="currentColor"
+                class="w-6 h-6"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </div>
+          <div id="cartItems" class="space-y-4"></div>
+          <div id="emptyCart" class="text-center py-8 hidden">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="w-16 h-16 mx-auto text-gray-300 mb-4"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.071.669-.451 1.273-1.009 1.273H4.25a1.125 1.125 0 01-1.009-1.273l1.263-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.009 1.007zM8.25 7.5L9 4.219c.146-.522.587-.923 1.146-.923h3.72c.559 0 1 .401 1.146.923L16.5 7.5v9.75a2.25 2.25 0 01-2.25 2.25h-3.75a2.25 2.25 0 01-2.25-2.25V7.5z"
+              />
+            </svg>
+            <p class="text-gray-600">Keranjang Anda masih kosong</p>
+            <button
+              onclick="closeCartModal()"
+              class="mt-4 px-4 py-2 bg-gray-900 text-white rounded-xl"
+            >
+              Lanjutkan Belanja
+            </button>
+          </div>
+          <div id="cartSummary" class="mt-6 pt-6 border-t border-gray-200">
+            <div class="flex justify-between mb-4">
+              <span class="font-semibold">Total</span
+              ><span id="cartTotal" class="text-xl font-bold">Rp0</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <button
+                id="clearCartBtn"
+                class="px-4 py-2 rounded-xl border border-gray-300 glass font-semibold text-gray-800 hover:bg-gray-200 transition"
+              >
+                Kosongkan</button
+              ><button
+                id="checkoutBtn"
+                class="px-4 py-2 rounded-xl bg-gray-900 text-white font-semibold hover:shadow-xl transition"
+              >
+                Checkout
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
+      id="wishlistModal"
+      class="fixed inset-0 z-50 flex items-center justify-center px-4 py-6 opacity-0 pointer-events-none transition-all"
+    >
+      <div
+        class="overlay absolute inset-0"
+        onclick="closeWishlistModal()"
+      ></div>
+      <div
+        class="bg-white rounded-3xl glass border border-gray-200 w-full max-w-3xl max-h-[80vh] overflow-y-auto relative z-10"
+      >
+        <div class="p-6">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">Wishlist Anda</h2>
+            <div class="flex items-center gap-4">
+              <button
+                id="clearWishlistBtn"
+                class="text-sm font-semibold text-gray-600 hover:text-red-500 transition hidden"
+              >
+                Kosongkan</button
+              ><button
+                onclick="closeWishlistModal()"
+                class="text-gray-500 hover:text-gray-700"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke-width="1.5"
+                  stroke="currentColor"
+                  class="w-6 h-6"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div id="wishlistItems" class="space-y-4"></div>
+          <div id="emptyWishlist" class="text-center py-8 hidden">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="w-16 h-16 mx-auto text-gray-300 mb-4"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"
+              />
+            </svg>
+            <p class="text-gray-600">Wishlist Anda masih kosong</p>
+            <button
+              onclick="closeWishlistModal()"
+              class="mt-4 px-4 py-2 bg-gray-900 text-white rounded-xl"
+            >
+              Lihat Koleksi
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- --- PERUBAHAN 2: Menambah elemen Modal untuk Fullscreen Image --- -->
+    <div
+      id="imageModal"
+      class="fixed inset-0 z-[60] flex items-center justify-center bg-black bg-opacity-75 hidden"
+      onclick="closeImageModal()"
+    >
+      <div class="relative">
+        <img
+          id="modalImage"
+          src=""
+          alt="Fullscreen Image"
+          class="rounded-lg object-contain"
+        />
+        <button
+          onclick="closeImageModal(event)"
+          class="absolute -top-3 -right-3 text-white bg-gray-800 rounded-full p-1.5"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="2"
+            stroke="currentColor"
+            class="w-5 h-5"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <header
+      id="mainHeader"
+      class="fixed top-0 left-0 right-0 z-50 border-b border-gray-200"
+    >
+      <div class="glass">
+        <div
+          class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-4"
+        >
+          <div
+            class="flex items-center gap-2 font-extrabold tracking-wide text-xl select-none"
+          >
+            <span class="px-2 py-1 rounded-lg bg-black text-white">247</span
+            ><span>SNEAKS</span>
+          </div>
+          <nav class="hidden md:flex items-center gap-6 text-sm text-gray-600">
+            <a href="#koleksi" class="hover:text-gray-900">Koleksi</a
+            ><a href="#detail" class="hover:text-gray-900">Detail</a
+            ><a href="#faq" class="hover:text-gray-900">FAQ</a>
+          </nav>
+          <div class="ml-auto flex items-center gap-3">
+            <div
+              class="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl glass border border-gray-200"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                class="w-4 h-4 text-gray-500"
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M10.5 3.75a6.75 6.75 0 1 0 4.207 12.03l3.756 3.757a.75.75 0 1 0 1.06-1.06l-3.756-3.758A6.75 6.75 0 0 0 10.5 3.75Zm-5.25 6.75a5.25 5.25 0 1 1 10.5 0 5.25 5.25 0 0 1-10.5 0Z"
+                  clip-rule="evenodd"
+                /></svg
+              ><input
+                id="search"
+                placeholder="Cari sepatu..."
+                class="bg-transparent outline-none placeholder:text-gray-400 text-sm w-44"
+              />
+            </div>
+            <button
+              id="wishlistBtn"
+              class="relative px-3 py-2 rounded-xl glass border border-gray-200 text-gray-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke-width="1.5"
+                stroke="currentColor"
+                class="w-5 h-5"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"
+                />
+              </svg></button
+            ><button
+              id="cartBtn"
+              class="relative px-3 py-2 rounded-xl glass border border-gray-200 text-gray-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                class="w-5 h-5"
+              >
+                <path
+                  d="M2.25 3a.75.75 0 0 0 0 1.5h1.386c.17 0 .32.114.362.279l2.56 9.922A2.25 2.25 0 0 0 8.746 16.5h7.508a2.25 2.25 0 0 0 2.188-1.799l1.1-5.502A.75.75 0 0 0 18.813 8.4l-1.1 5.502a.75.75 0 0 1-.737.598H8.746a.75.75 0 0 1-.725-.559L5.805 6h12.52a.75.75 0 0 0 0-1.5H5.36l-.3-1.162A1.875 1.875 0 0 0 3.637 2.25H2.25Z"
+                />
+                <path
+                  d="M8.25 20.25a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm9-1.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"
+                /></svg
+              ><span
+                id="cartCount"
+                class="absolute -top-1 -right-1 text-[10px] bg-red-500 rounded-full w-5 h-5 flex items-center justify-center text-white"
+                >0</span
+              >
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-6">
+      <div class="grid md:grid-cols-2 gap-6 items-center">
+        <div class="space-y-4">
+          <h1 class="text-3xl sm:text-5xl font-extrabold leading-tight">
+            Koleksi Sepatu Original<br /><span class="text-gray-600"></span>
+          </h1>
+          <p class="text-gray-600 max-w-prose">
+            Pilih sepatu favoritmu, background bakal ngikutin warna/tema
+            sepatunya. Semua demo ini full client-side & responsif.
+          </p>
+          <div class="flex gap-3">
+            <a
+              href="#koleksi"
+              class="px-5 py-3 rounded-2xl bg-gray-900 text-white font-semibold hover:shadow-xl transition"
+              >Lihat Koleksi</a
+            ><a
+              href="#detail"
+              class="px-5 py-3 rounded-2xl border border-gray-300 glass font-semibold text-gray-800 hover:bg-gray-200 transition"
+              >Detail Produk</a
+            >
+          </div>
+        </div>
+        <div class="relative">
+          <div
+            class="absolute -inset-6 bg-gradient-to-tr from-fuchsia-200/50 via-rose-200/50 to-cyan-200/50 rounded-3xl blur-2xl"
+          ></div>
+          <div
+            id="heroSlideshowContainer"
+            class="relative rounded-3xl w-full aspect-[16/10] overflow-hidden ring-1 ring-gray-200 card-float cursor-pointer"
+          >
+            <div
+              id="heroSlideshowTrack"
+              class="flex h-full transition-transform duration-700 ease-in-out"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="koleksi"
+      class="scroll-target max-w-7xl mx-auto px-4 sm:px-6 pb-12"
+    >
+      <div
+        class="flex flex-col sm:flex-row items-end justify-between mb-4 gap-4"
+      >
+        <h2 class="text-2xl font-bold">Koleksi Unggulan</h2>
+        <div class="flex flex-wrap gap-3">
+          <div class="text-sm text-gray-500">
+            Geser untuk melihat koleksi lainnya
+          </div>
+          <select
+            id="filterBrand"
+            class="px-3 py-2 rounded-xl glass border border-gray-200 text-gray-700"
+          >
+            <option value="">Semua Merek</option>
+            <option value="Nike">Nike</option>
+            <option value="Adidas">Adidas</option>
+            <option value="Puma">Puma</option>
+            <option value="New Balance">New Balance</option></select
+          ><select
+            id="sortProducts"
+            class="px-3 py-2 rounded-xl glass border border-gray-200 text-gray-700"
+          >
+            <option value="terbaru">Terbaru</option>
+            <option value="termurah">Termurah</option>
+            <option value="termahal">Termahal</option>
+            <option value="tertinggi">Rating Tertinggi</option>
+          </select>
+        </div>
+      </div>
+      <div id="grid" class="flex overflow-x-auto gap-6 pb-4 no-scrollbar"></div>
+    </section>
+
+    <section
+      id="detail"
+      class="scroll-target max-w-7xl mx-auto px-4 sm:px-6 pb-16"
+    >
+      <div class="grid lg:grid-cols-2 gap-8 items-start">
+        <div class="space-y-4">
+          <!-- --- PERUBAHAN 3: Mengubah 'object-cover' menjadi 'object-contain' dan menambah cursor-pointer --- -->
+          <img
+            id="detailMain"
+            class="w-full aspect-video object-contain rounded-3xl ring-1 ring-gray-200 card-float bg-white/50 cursor-pointer"
+            alt="Main"
+          />
+          <div id="thumbs" class="grid grid-cols-4 gap-3"></div>
+        </div>
+        <div class="p-5 rounded-3xl glass border border-gray-200">
+          <div class="flex items-center justify-between mb-2">
+            <h3 id="detailName" class="text-2xl font-bold">&nbsp;</h3>
+            <button
+              id="wishlistToggle"
+              class="text-gray-500 hover:text-red-500 transition-colors"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke-width="1.5"
+                stroke="currentColor"
+                class="w-6 h-6"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"
+                />
+              </svg>
+            </button>
+          </div>
+          <p id="detailBrand" class="text-gray-600 mb-4">&nbsp;</p>
+          <div class="flex items-end gap-3 mb-4">
+            <div id="detailPrice" class="text-3xl font-extrabold"></div>
+            <div id="detailOld" class="text-gray-500 line-through"></div>
+          </div>
+          <div id="detailRating" class="flex items-center gap-1 mb-4"></div>
+          <div class="mb-5">
+            <div class="mb-2 font-semibold">Pilih Ukuran</div>
+            <div id="sizeWrap" class="flex flex-wrap gap-2"></div>
+            <p class="text-xs text-gray-500 mt-2">
+              Ukuran tersedia bergantung warna/varian.
+            </p>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <button
+              id="addCart"
+              class="px-5 py-3 rounded-2xl bg-gray-900 text-white font-bold hover:shadow-xl transition"
+            >
+              Tambah ke Keranjang</button
+            ><button
+              id="buyNow"
+              class="px-5 py-3 rounded-2xl border border-gray-300 glass font-bold text-gray-800 hover:bg-gray-200 transition"
+            >
+              Beli Sekarang
+            </button>
+          </div>
+          <div class="mt-6 text-sm text-gray-700" id="detailDesc"></div>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="faq"
+      class="scroll-target max-w-7xl mx-auto px-4 sm:px-6 pb-20"
+    >
+      <h3 class="text-xl font-bold mb-4">FAQ</h3>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="p-4 rounded-2xl glass border border-gray-200">
+          <div class="font-semibold">Barang original?</div>
+          <div class="text-gray-700 text-sm">
+            Semua barang 100% original, dilengkapi garansi toko 7 hari.
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl glass border border-gray-200">
+          <div class="font-semibold">Pengiriman</div>
+          <div class="text-gray-700 text-sm">
+            Gratis ongkir untuk transaksi ≥ Rp750.000, estimasi 1–3 hari kerja.
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl glass border border-gray-200">
+          <div class="font-semibold">Penukaran barang</div>
+          <div class="text-gray-700 text-sm">
+            Bisa ditukar dalam 14 hari dengan kondisi sepatu masih baru dan
+            label terpasang.
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl glass border border-gray-200">
+          <div class="font-semibold">Metode pembayaran</div>
+          <div class="text-gray-700 text-sm">
+            Kami menerima semua jenis kartu kredit, transfer bank, dan dompet
+            digital.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Notifikasi Toast -->
+    <div
+      id="toast"
+      class="fixed bottom-4 right-4 translate-y-6 opacity-0 pointer-events-none transition-all"
+    >
+      <div
+        class="flex items-center gap-3 p-3 rounded-2xl glass border border-gray-200 shadow-xl"
+      >
+        <img
+          id="toastImg"
+          class="w-12 h-12 object-cover rounded-xl"
+          alt="thumb"
+        />
+        <div>
+          <div class="text-sm">
+            <span id="toastAction" class="font-semibold"></span>
+          </div>
+          <div id="toastTitle" class="text-xs text-gray-700"></div>
+        </div>
+        <button
+          id="toastView"
+          class="ml-2 text-xs px-3 py-1 rounded-xl bg-gray-900 text-white font-semibold hidden"
+        >
+          Lihat
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const SHOES = [
+        {
+          id: "nike-dunk-low",
+          name: "Nike Dunk Low Retro Black White",
+          brand: "Nike",
+          price: 1799e3,
+          oldPrice: 21e5,
+          rating: 4.9,
+          sold: 4500,
+          images: [
+            "  https://i.ibb.co.com/FbYMmRzB/IMG-20250822-WA0065-1.jpg  ",
+            "  https://i.ibb.co.com/fdZZLPJK/IMG-20250822-WA0068-1.jpg   ",
+            "  https://i.ibb.co.com/BVsQ1S1P/IMG-20250822-WA0067-1.jpg   ",
+            "  https://i.ibb.co.com/vCkZ05qk/IMG-20250822-WA0069-1.jpg  ",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://images.unsplash.com/photo-1607522376122-4a06b0a18a84?q=80&w=1200)",
+          sizes: [38, 39, 40, 41, 42, 43],
+          desc: "Ikon skateboard yang kini menjadi favorit gaya streetwear kasual.",
+          isWishlist: !1,
+        },
+        {
+          id: "nike-jordan-1",
+          name: "Nike Air Jordan 1 High OG Starfish",
+          brand: "Nike",
+          price: 1999e3,
+          oldPrice: 25e5,
+          rating: 5,
+          sold: 3800,
+          images: [
+            " https://i.ibb.co.com/SX4xsBQT/IMG-20250822-WA0084-1.jpg  ",
+            "  https://i.ibb.co.com/67JVRTgn/IMG-20250822-WA0090-1.jpg  ",
+            "  https://i.ibb.co.com/N2MQhZZj/IMG-20250822-WA0085-1.jpg   ",
+            "   https://i.ibb.co.com/yFRtd6cP/IMG-20250822-WA0087-1.jpg  ",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://images.unsplash.com/photo-1524581389233-3112a69151a6?q=80&w=1200)",
+          sizes: [39, 40, 41, 42, 43, 44],
+          desc: "Gaya ikonik Air Jordan 1 dalam versi mid-top yang serbaguna.",
+          isWishlist: !1,
+        },
+        {
+          id: "nike-af1",
+          name: "Nike Air Force 1 07 Wb Gum Light Brown",
+          brand: "Nike",
+          price: 1729e3,
+          oldPrice: 1999e3,
+          rating: 4.9,
+          sold: 2150,
+          images: [
+            " https://i.ibb.co.com/zHGwt32F/IMG-20250822-WA0096-1.jpg  ",
+            "   https://i.ibb.co.com/0V6yyDLx/IMG-20250822-WA0102-1.jpg",
+            "  https://i.ibb.co.com/n8Rcwp45/IMG-20250822-WA0097-1.jpg  ",
+            " https://i.ibb.co.com/nqm9bm6K/IMG-20250822-WA0099-1.jpg  ",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://images.unsplash.com/photo-1595950653106-54f7ba364d37?q=80&w=1200)",
+          sizes: [38, 39, 40, 41, 42],
+          desc: "Gaya legendaris yang tak lekang oleh waktu dengan sentuhan premium.",
+          isWishlist: !1,
+        },
+        {
+          id: "nike-p6000",
+          name: "Nike P-6000 White Black",
+          brand: "Nike",
+          price: 165e4,
+          oldPrice: 19e5,
+          rating: 4.7,
+          sold: 1500,
+          images: [
+            " https://i.ibb.co.com/DHTyWrPd/IMG-20250822-WA0100-1.jpg  ",
+            " https://i.ibb.co.com/nsj6VjWS/IMG-20250822-WA0103-1.jpg  ",
+            "   https://i.ibb.co.com/Gfx90F9j/IMG-20250822-WA0101-1.jpg ",
+            "   https://i.ibb.co.com/JwqpqdCN/IMG-20250822-WA0104-1.jpg  ",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://i.ibb.co/VVsXwZp/shoe1.jpg)",
+          sizes: [40, 41, 42, 43],
+          desc: "Menggabungkan gaya lari retro dengan sentuhan modern yang nyaman.",
+          isWishlist: !1,
+        },
+        {
+          id: "adidas-samba",
+          name: "Adidas Samba OG White",
+          brand: "Adidas",
+          price: 1899e3,
+          oldPrice: 22e5,
+          rating: 4.9,
+          sold: 5500,
+          images: [
+            "https://i.ibb.co.com/ZzY06V73/IMG-20250822-WA0035-1.jpg",
+            "https://i.ibb.co.com/jvVyjFCM/IMG-20250822-WA0033-1.jpg",
+            "https://i.ibb.co.com/mFFZy6RT/IMG-20250822-WA0036-1.jpg",
+            "https://i.ibb.co.com/1YHRZvMr/IMG-20250822-WA0037-1.jpg",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://images.unsplash.com/photo-1612181341079-a75d1f4c3d8a?q=80&w=1200)",
+          sizes: [39, 40, 41, 42, 43],
+          desc: "Siluet klasik abadi yang lahir di lapangan sepak bola.",
+          isWishlist: !1,
+        },
+        {
+          id: "adidas-gazelle",
+          name: "Adidas Gazelle Sans Strata",
+          brand: "Adidas",
+          price: 1699e3,
+          oldPrice: 195e4,
+          rating: 4.8,
+          sold: 4200,
+          images: [
+            "https://i.ibb.co.com/zh5KnHgj/IMG-20250822-WA0056-1.jpg",
+            "https://i.ibb.co.com/zWkw44bR/IMG-20250822-WA0053-1.jpg",
+            "https://i.ibb.co.com/7dmY0ddz/IMG-20250822-WA0055-1.jpg",
+            "https://i.ibb.co.com/bgggdQNS/IMG-20250822-WA0057-1.jpg",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://images.unsplash.com/photo-1612821745127-53855be9cbd1?q=80&w=1200)",
+          sizes: [38, 39, 40, 41, 42],
+          desc: "Sepatu training serbaguna dari tahun 60-an dengan upper suede lembut.",
+          isWishlist: !1,
+        },
+        {
+          id: "adidas-spezial",
+          name: "Adidas Handball Spezial Light Blue",
+          brand: "Adidas",
+          price: 175e4,
+          oldPrice: 2e6,
+          rating: 4.9,
+          sold: 3900,
+          images: [
+            "  https://i.ibb.co.com/jPpHp4gm/IMG-20250822-WA0045-1.jpg ",
+            " https://i.ibb.co.com/5ggQyvmW/IMG-20250822-WA0044-1.jpg  ",
+            "  https://i.ibb.co.com/399C78CM/IMG-20250822-WA0046-1.jpg ",
+            "  https://i.ibb.co.com/TxJrv6vr/IMG-20250822-WA0047-1.jpg  ",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://images.unsplash.com/photo-1552346154-21d32810aba3?q=80&w=1200)",
+          sizes: [40, 41, 42, 43],
+          desc: "Favorit para pemain handball yang kini menjadi ikon gaya terrace.",
+          isWishlist: !1,
+        },
+        {
+          id: "adidas-campus",
+          name: "Adidas Campus 00S Grey Three",
+          brand: "Adidas",
+          price: 1599e3,
+          oldPrice: 185e4,
+          rating: 4.7,
+          sold: 3100,
+          images: [
+            "  https://i.ibb.co.com/4n6CmqT1/IMG-20250822-WA0060-1.jpg  ",
+            "    https://i.ibb.co.com/Z6RHCyGR/IMG-20250822-WA0059-1.jpg ",
+            "   https://i.ibb.co.com/c7JTbXR/IMG-20250822-WA0061-1.jpg  ",
+            "  https://i.ibb.co.com/MxkSNWTV/IMG-20250822-WA0062-1.jpg   ",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://images.unsplash.com/photo-1562183241-b937e95585b6?q=80&w=1200)",
+          sizes: [39, 40, 41, 42, 43, 44],
+          desc: "Ikon lapangan basket tahun 80-an yang diadopsi oleh dunia skateboard dan streetwear.",
+          isWishlist: !1,
+        },
+        {
+          id: "puma-speedcat",
+          name: "Puma Speedcat OG Time Red",
+          brand: "Puma",
+          price: 1499e3,
+          oldPrice: 17e5,
+          rating: 4.6,
+          sold: 1200,
+          images: [
+            "  https://i.ibb.co.com/jP00PsX8/image.png   ",
+            "  https://i.ibb.co.com/N66kCmdC/IMG-20250822-WA0114-1.jpg    ",
+            "  https://i.ibb.co.com/7NTLVjjq/IMG-20250822-WA0115-1.jpg   ",
+            "   https://i.ibb.co.com/LhCYT9Br/IMG-20250822-WA0117-1.jpg  ",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://i.ibb.co/p4f4s8k/shoe3.jpg)",
+          sizes: [39, 40, 41, 42],
+          desc: "Desain ramping yang terinspirasi dari dunia balap mobil F1.",
+          isWishlist: !1,
+        },
+        {
+          id: "puma-palermo",
+          name: "Puma Palermo Black Warm White",
+          brand: "Puma",
+          price: 1399e3,
+          oldPrice: 16e5,
+          rating: 4.8,
+          sold: 1800,
+          images: [
+            " https://i.ibb.co.com/cKL2fWxL/IMG-20250822-WA0128-1.jpg ",
+            "  https://i.ibb.co.com/sJg5R8sZ/IMG-20250822-WA0127-1.jpg  ",
+            "  https://i.ibb.co.com/chqYrdHZ/IMG-20250822-WA0129-1.jpg   ",
+            "  https://i.ibb.co.com/zTbCtWv5/IMG-20250822-WA0130-1.jpg  ",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://images.unsplash.com/photo-1570464197285-994981477f49?q=80&w=1200)",
+          sizes: [38, 39, 40, 41],
+          desc: "Kembalinya siluet klasik dari arsip Puma dengan gaya terrace yang otentik.",
+          isWishlist: !1,
+        },
+        {
+          id: "puma-classic",
+          name: "Puma Suede XL Dark Myrtle",
+          brand: "Puma",
+          price: 1199e3,
+          oldPrice: 14e5,
+          rating: 4.9,
+          sold: 6500,
+          images: [
+            " https://i.ibb.co.com/R4v9j97b/IMG-20250822-WA0143-1.jpg   ",
+            "  https://i.ibb.co.com/rfxf60xT/IMG-20250822-WA0142-1.jpg  ",
+            "  https://i.ibb.co.com/93VTsq57/IMG-20250822-WA0144-1.jpg  ",
+            "   https://i.ibb.co.com/Q3PJ3zGb/IMG-20250822-WA0145-1.jpg ",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://images.unsplash.com/photo-1597045566677-8cf032ed6634?q=80&w=1200)",
+          sizes: [39, 40, 41, 42, 43, 44],
+          desc: "Sepatu paling ikonik dari Puma yang tak pernah ketinggalan zaman.",
+          isWishlist: !1,
+        },
+        {
+          id: "nb-530",
+          name: "New Balance 530 Natural Indigo",
+          brand: "New Balance",
+          price: 1599e3,
+          oldPrice: 18e5,
+          rating: 4.8,
+          sold: 7200,
+          images: [
+            "   https://i.ibb.co.com/V0twWKwS/image.png   ",
+            "   https://i.ibb.co.com/Rk1dYDfb/IMG-20250822-WA0147-1.jpg    ",
+            "     https://i.ibb.co.com/HTR0Dm97/IMG-20250822-WA0148-1.jpg   ",
+            "   https://i.ibb.co.com/ZRwrSwVS/IMG-20250822-WA0149-1.jpg    ",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://images.unsplash.com/photo-1615290642882-6b950372932d?q=80&w=1200)",
+          sizes: [38, 39, 40, 41, 42],
+          desc: "Gaya sepatu lari klasik dengan sentuhan modern dan teknologi ABZORB.",
+          isWishlist: !1,
+        },
+        {
+          id: "nb-550",
+          name: "New Balance 550 Sea Salt",
+          brand: "New Balance",
+          price: 1899e3,
+          oldPrice: 21e5,
+          rating: 4.9,
+          sold: 6800,
+          images: [
+            "   https://i.ibb.co.com/Pp3xh7r/image.png  ",
+            "  https://i.ibb.co.com/bczSQhs/IMG-20250823-WA0014-1.jpg  ",
+            "  https://i.ibb.co.com/5gFJBPJc/IMG-20250823-WA0018-1.jpg  ",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=1200)",
+          sizes: [39, 40, 41, 42, 43],
+          desc: "Siluet lapangan basket retro yang kembali populer dengan desain minimalis.",
+          isWishlist: !1,
+        },
+        {
+          id: "nb-2002r",
+          name: "New Balance 2002R Mushroom",
+          brand: "New Balance",
+          price: 2199e3,
+          oldPrice: 25e5,
+          rating: 5,
+          sold: 4100,
+          images: [
+            " https://i.ibb.co.com/JFgjb5MF/image.png  ",
+            " https://i.ibb.co.com/dJtM89sQ/image.png   ",
+            "  https://i.ibb.co.com/cXY0Nttp/image.png  ",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://i.ibb.co/n6wFWdG/shoe2.jpg)",
+          sizes: [40, 41, 42, 43, 44],
+          desc: "Terinspirasi dari sepatu lari performa tinggi dengan kenyamanan superior.",
+          isWishlist: !1,
+        },
+        {
+          id: "nb-1906r",
+          name: "New Balance 1906R Ice Blue",
+          brand: "New Balance",
+          price: 2099e3,
+          oldPrice: 24e5,
+          rating: 4.8,
+          sold: 3500,
+          images: [
+            " https://i.ibb.co.com/wrPXFkpf/image.png ",
+            " https://i.ibb.co.com/JjW1TV4S/image.png ",
+            "  https://i.ibb.co.com/WvRMmxSF/image.png  ",
+          ],
+          theme:
+            "linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.4)), url(https://images.unsplash.com/photo-1604250552278-95a865b420f1?q=80&w=1200)",
+          sizes: [40, 41, 42, 43, 44],
+          desc: "Desain teknis dari era 2000-an dengan bantalan N-ergy yang responsif.",
+          isWishlist: !1,
+        },
+      ];
+
+      // --- Variabel DOM ---
+      const bg = document.getElementById("bgImage"),
+        heroSlideshowTrack = document.getElementById("heroSlideshowTrack"),
+        heroSlideshowContainer = document.getElementById(
+          "heroSlideshowContainer"
+        ),
+        grid = document.getElementById("grid"),
+        search = document.getElementById("search"),
+        filterBrand = document.getElementById("filterBrand"),
+        sortProducts = document.getElementById("sortProducts"),
+        detailMain = document.getElementById("detailMain"),
+        thumbs = document.getElementById("thumbs"),
+        detailName = document.getElementById("detailName"),
+        detailBrand = document.getElementById("detailBrand"),
+        detailPrice = document.getElementById("detailPrice"),
+        detailOld = document.getElementById("detailOld"),
+        detailRating = document.getElementById("detailRating"),
+        detailDesc = document.getElementById("detailDesc"),
+        sizeWrap = document.getElementById("sizeWrap"),
+        addCart = document.getElementById("addCart"),
+        buyNow = document.getElementById("buyNow"),
+        cartCount = document.getElementById("cartCount"),
+        wishlistToggle = document.getElementById("wishlistToggle"),
+        toast = document.getElementById("toast"),
+        toastImg = document.getElementById("toastImg"),
+        toastTitle = document.getElementById("toastTitle"),
+        toastAction = document.getElementById("toastAction"),
+        toastView = document.getElementById("toastView"),
+        cartModal = document.getElementById("cartModal"),
+        wishlistModal = document.getElementById("wishlistModal"),
+        cartItems = document.getElementById("cartItems"),
+        wishlistItems = document.getElementById("wishlistItems"),
+        emptyCart = document.getElementById("emptyCart"),
+        emptyWishlist = document.getElementById("emptyWishlist"),
+        cartTotal = document.getElementById("cartTotal"),
+        cartBtn = document.getElementById("cartBtn"),
+        wishlistBtn = document.getElementById("wishlistBtn"),
+        clearCartBtn = document.getElementById("clearCartBtn"),
+        clearWishlistBtn = document.getElementById("clearWishlistBtn");
+
+      // --- PERUBAHAN 4: Variabel DOM untuk Image Modal ---
+      const imageModal = document.getElementById("imageModal");
+      const modalImage = document.getElementById("modalImage");
+
+      let selected = SHOES[0],
+        selectedSize = null,
+        cartItemsList = [],
+        wishlistItemsList = [],
+        slideshowInterval = null,
+        slideshowIndex = 0;
+
+      // --- PERUBAHAN 5: Fungsi untuk membuka dan menutup Image Modal ---
+      function openImageModal(src) {
+        modalImage.src = src;
+        imageModal.classList.remove("hidden");
+        imageModal.classList.add("visible");
+        document.body.style.overflow = "hidden"; // Mencegah scroll di background
+      }
+
+      function closeImageModal(event) {
+        // Cek apakah yang diklik adalah tombol close atau background, bukan gambar itu sendiri
+        if (event && event.target !== imageModal) {
+          // Jika ada event dan targetnya bukan background, cek apakah itu tombol close
+          if (event.target.closest("button")) {
+            // Ini adalah tombol close, jadi tutup modal
+          } else {
+            return; // Jika yang diklik adalah gambar, jangan tutup modal
+          }
+        }
+        imageModal.classList.remove("visible");
+        imageModal.classList.add("hidden");
+        document.body.style.overflow = "auto";
+      }
+
+      // --- SISA KODE JAVASCRIPT LENGKAP DAN TIDAK DIUBAH (HANYA DITAMBAH EVENT LISTENER) ---
+      function formatIDR(n) {
+        return new Intl.NumberFormat("id-ID", {
+          style: "currency",
+          currency: "IDR",
+          maximumFractionDigits: 0,
+        }).format(n);
+      }
+      function filterProducts() {
+        const a = search.value.toLowerCase(),
+          b = filterBrand.value,
+          c = sortProducts.value;
+        let d = SHOES.filter(
+          (d) =>
+            (d.name.toLowerCase().includes(a) ||
+              d.brand.toLowerCase().includes(a)) &&
+            ("" === b || d.brand === b)
+        );
+        switch (c) {
+          case "termurah":
+            d.sort((a, b) => a.price - b.price);
+            break;
+          case "termahal":
+            d.sort((a, b) => b.price - a.price);
+            break;
+          case "tertinggi":
+            d.sort((a, b) => b.rating - a.rating);
+        }
+        renderCards(d);
+      }
+      function renderCards(a) {
+        grid.innerHTML = "";
+        a.forEach((a) => {
+          const b = document.createElement("button");
+          b.setAttribute("data-id", a.id);
+          b.className =
+            "flex-shrink-0 w-2/3 sm:w-1/3 lg:w-1/4 text-left rounded-3xl glass border border-gray-200 overflow-hidden card-float group fade-in";
+          b.innerHTML = `<div class="relative"><img src="${
+            a.images[0]
+          }" onerror="this.src='https://placehold.co/400x300/e5e7eb/6b7280?text=Image+Not+Found'" alt="${
+            a.name
+          }" class="w-full aspect-[16/11] object-cover group-hover:scale-[1.03] transition"/><div class="absolute top-2 left-2 px-2 py-1 text-[11px] rounded-lg bg-gray-900 text-white">${
+            a.brand
+          }</div><button class="wishlist-btn absolute top-2 right-2 p-1 rounded-full glass border border-gray-200 text-gray-600 hover:text-red-500 transition-colors ${
+            a.isWishlist ? "text-red-500" : ""
+          }" data-id="${a.id}"><svg xmlns="http://www.w3.org/2000/svg" fill="${
+            a.isWishlist ? "currentColor" : "none"
+          }" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" /></svg></button></div><div class="p-4"><div class="font-semibold">${
+            a.name
+          }</div><div class="flex items-center gap-2 text-amber-500 mt-1">${Array(
+            Math.floor(a.rating)
+          )
+            .fill(0)
+            .map(() => '<span class="text-amber-500">★</span>')
+            .join("")}${
+            a.rating % 1 > 0 ? '<span class="text-amber-500">½</span>' : ""
+          }${Array(5 - Math.ceil(a.rating))
+            .fill(0)
+            .map(() => '<span class="text-gray-300">★</span>')
+            .join("")}<span class="text-xs text-gray-500 ml-1">${
+            a.rating
+          }</span></div><div class="flex items-end gap-2 mt-1"><span class="text-lg font-bold">${formatIDR(
+            a.price
+          )}</span>${
+            a.oldPrice
+              ? `<span class="text-sm text-gray-500 line-through">${formatIDR(
+                  a.oldPrice
+                )}</span>`
+              : ""
+          }</div></div>`;
+          b.addEventListener("click", (b) => {
+            b.target.closest(".wishlist-btn") ||
+              (selectProduct(a.id),
+              document
+                .getElementById("detail")
+                .scrollIntoView({ behavior: "smooth" }));
+          });
+          grid.appendChild(b);
+        });
+        document.querySelectorAll(".wishlist-btn").forEach((a) => {
+          a.addEventListener("click", (b) => {
+            b.stopPropagation();
+            toggleWishlist(a.getAttribute("data-id"));
+          });
+        });
+      }
+      function populateSlideshow() {
+        heroSlideshowTrack.innerHTML = "";
+        SHOES.forEach((a) => {
+          const b = document.createElement("img");
+          b.src = a.images[0];
+          b.alt = a.name;
+          b.className = "w-full h-full object-cover flex-shrink-0";
+          heroSlideshowTrack.appendChild(b);
+        });
+      }
+      function advanceSlideshow() {
+        slideshowIndex = (slideshowIndex + 1) % SHOES.length;
+        const a = SHOES[slideshowIndex];
+        heroSlideshowTrack.style.transform = `translateX(-${
+          slideshowIndex * 100
+        }%)`;
+        bg.style.backgroundImage = `url(${a.images[0]})`;
+      }
+      function startSlideshow() {
+        slideshowInterval && clearInterval(slideshowInterval);
+        slideshowInterval = setInterval(advanceSlideshow, 3e3);
+      }
+      function selectProduct(a) {
+        const b = SHOES.findIndex((b) => b.id === a);
+        -1 !== b &&
+          ((selected = SHOES[b]),
+          (slideshowIndex = b),
+          (heroSlideshowTrack.style.transform = `translateX(-${
+            slideshowIndex * 100
+          }%)`),
+          (bg.style.backgroundImage = `url(${selected.images[0]})`),
+          (bg.style.opacity = "0.7"),
+          (selectedSize = null),
+          addCart.classList.add("opacity-50", "pointer-events-none"),
+          buyNow.classList.add("opacity-50", "pointer-events-none"),
+          (detailMain.src = selected.images[0]),
+          (detailMain.alt = selected.name),
+          (detailName.textContent = selected.name),
+          (detailBrand.textContent = selected.brand),
+          (detailPrice.textContent = formatIDR(selected.price)),
+          (detailOld.textContent = selected.oldPrice
+            ? formatIDR(selected.oldPrice)
+            : ""),
+          (detailDesc.textContent = selected.desc),
+          (detailRating.innerHTML = `${Array(Math.floor(selected.rating))
+            .fill(0)
+            .map(() => '<span class="text-amber-500">★</span>')
+            .join("")}${
+            selected.rating % 1 > 0
+              ? '<span class="text-amber-500">½</span>'
+              : ""
+          }${Array(5 - Math.ceil(selected.rating))
+            .fill(0)
+            .map(() => '<span class="text-gray-300">★</span>')
+            .join("")}<span class="text-xs text-gray-500 ml-1">${
+            selected.rating
+          } / 5</span>`),
+          (thumbs.innerHTML = selected.images
+            .map(
+              (a, b) =>
+                `<button class="thumb-btn rounded-xl overflow-hidden ring-1 ring-gray-200 hover:ring-gray-400 transition ${
+                  0 === b ? "ring-gray-500" : ""
+                }" data-src="${a}"><img src="${a}" onerror="this.src='https://placehold.co/400x300/e5e7eb/6b7280?text=Image+Not+Found'" alt="thumb-${b}" class="w-full aspect-[16/11] object-cover" /></button>`
+            )
+            .join("")),
+          document.querySelectorAll(".thumb-btn").forEach((a) => {
+            a.addEventListener("click", () => {
+              detailMain.src = a.getAttribute("data-src");
+              thumbs
+                .querySelectorAll(".thumb-btn")
+                .forEach((a) => a.classList.remove("ring-gray-500"));
+              a.classList.add("ring-gray-500");
+            });
+          }),
+          (sizeWrap.innerHTML = selected.sizes
+            .map(
+              (a) =>
+                `<button class="size-btn px-4 py-2 rounded-full glass border border-gray-200 text-sm font-semibold hover:bg-gray-200 transition" data-size="${a}">${a}</button>`
+            )
+            .join("")),
+          document.querySelectorAll(".size-btn").forEach((a) => {
+            a.addEventListener("click", () => {
+              selectedSize = a.getAttribute("data-size");
+              document
+                .querySelectorAll(".size-btn")
+                .forEach((a) =>
+                  a.classList.remove("bg-gray-900", "text-white")
+                );
+              a.classList.add("bg-gray-900", "text-white");
+              addCart.classList.remove("opacity-50", "pointer-events-none");
+              buyNow.classList.remove("opacity-50", "pointer-events-none");
+            });
+          }),
+          updateWishlistToggle());
+      }
+      function addToCart() {
+        if (!selected || !selectedSize) return;
+        const a = cartItemsList.find(
+          (a) => a.id === selected.id && a.size === selectedSize
+        );
+        a
+          ? a.quantity++
+          : cartItemsList.push({
+              ...selected,
+              quantity: 1,
+              size: selectedSize,
+            });
+        updateCartCount();
+        showToast("Ditambahkan ke Keranjang", selected, "cart");
+        renderCartModal();
+      }
+      function buyNowHandler() {
+        addToCart();
+        openCartModal();
+      }
+      function updateCartCount() {
+        cartCount.textContent = cartItemsList.reduce(
+          (a, b) => a + b.quantity,
+          0
+        );
+      }
+      function showToast(a, b, c) {
+        toastAction.textContent = a;
+        toastTitle.textContent =
+          "cart" === c
+            ? `${b.name} (Ukuran: ${selectedSize || "N/A"})`
+            : b.name;
+        toastImg.src = b.images[0];
+        "cart" === c
+          ? ((toastView.textContent = "Lihat Keranjang"),
+            (toastView.onclick = openCartModal))
+          : "wishlist" ===
+            ((toastView.textContent = "Lihat Wishlist"),
+            (toastView.onclick = openWishlistModal));
+        toastView.classList.remove("hidden");
+        toast.classList.remove(
+          "translate-y-6",
+          "opacity-0",
+          "pointer-events-none"
+        );
+        setTimeout(() => {
+          toast.classList.add(
+            "translate-y-6",
+            "opacity-0",
+            "pointer-events-none"
+          );
+        }, 3e3);
+      }
+      function openCartModal() {
+        cartModal.classList.remove("opacity-0", "pointer-events-none");
+        cartModal.classList.add("opacity-100");
+        document.body.style.overflow = "hidden";
+        renderCartModal();
+      }
+      function closeCartModal() {
+        cartModal.classList.add("opacity-0", "pointer-events-none");
+        cartModal.classList.remove("opacity-100");
+        document.body.style.overflow = "auto";
+      }
+      function renderCartModal() {
+        if (0 === cartItemsList.length) {
+          emptyCart.classList.remove("hidden");
+          cartItems.classList.add("hidden");
+          cartSummary.classList.add("hidden");
+          return;
+        }
+        emptyCart.classList.add("hidden");
+        cartItems.classList.remove("hidden");
+        cartSummary.classList.remove("hidden");
+        cartItems.innerHTML = cartItemsList
+          .map(
+            (a) =>
+              `<div class="flex items-center gap-4 p-4 rounded-xl border border-gray-200 bg-white"><img src="${
+                a.images[0]
+              }" onerror="this.src='https://placehold.co/100x100/e5e7eb/6b7280?text=Image+Not+Found'" alt="${
+                a.name
+              }" class="w-16 h-16 object-cover rounded-lg" /><div class="flex-grow"><div class="font-semibold">${
+                a.name
+              }</div><div class="text-sm text-gray-600">Ukuran: ${
+                a.size
+              }</div><div class="font-bold text-gray-900">${formatIDR(
+                a.price
+              )}</div></div><div class="flex items-center gap-2"><button onclick="changeQuantity('${
+                a.id
+              }', '${
+                a.size
+              }', -1)" class="w-8 h-8 rounded-full bg-gray-200 text-gray-800 flex items-center justify-center">-</button><span>${
+                a.quantity
+              }</span><button onclick="changeQuantity('${a.id}', '${
+                a.size
+              }', 1)" class="w-8 h-8 rounded-full bg-gray-200 text-gray-800 flex items-center justify-center">+</button></div></div>`
+          )
+          .join("");
+        updateCartTotal();
+      }
+      function changeQuantity(a, b, c) {
+        const d = cartItemsList.find((d) => d.id === a && d.size === b);
+        d &&
+          ((d.quantity += c),
+          d.quantity <= 0 &&
+            (cartItemsList = cartItemsList.filter(
+              (d) => !(d.id === a && d.size === b)
+            )));
+        updateCartCount();
+        renderCartModal();
+      }
+      function updateCartTotal() {
+        cartTotal.textContent = formatIDR(
+          cartItemsList.reduce((a, b) => a + b.price * b.quantity, 0)
+        );
+      }
+      function clearCart() {
+        cartItemsList = [];
+        updateCartCount();
+        renderCartModal();
+      }
+      function toggleWishlist(a) {
+        const b = SHOES.find((b) => b.id === a);
+        if (b) {
+          b.isWishlist = !b.isWishlist;
+          const c = wishlistItemsList.findIndex((b) => b.id === a);
+          b.isWishlist
+            ? (-1 === c && wishlistItemsList.push(b),
+              showToast("Ditambahkan ke Wishlist", b, "wishlist"))
+            : (-1 !== c && wishlistItemsList.splice(c, 1),
+              showToast("Dihapus dari Wishlist", b, "wishlist"));
+          updateWishlistToggle();
+          renderCards(SHOES);
+          renderWishlistModal();
+        }
+      }
+      function updateWishlistToggle() {
+        if (selected) {
+          const a = selected.isWishlist;
+          wishlistToggle.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="${
+            a ? "currentColor" : "none"
+          }" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 ${
+            a ? "text-red-500" : ""
+          }"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" /></svg>`;
+        }
+      }
+      function openWishlistModal() {
+        wishlistModal.classList.remove("opacity-0", "pointer-events-none");
+        wishlistModal.classList.add("opacity-100");
+        document.body.style.overflow = "hidden";
+        renderWishlistModal();
+      }
+      function closeWishlistModal() {
+        wishlistModal.classList.add("opacity-0", "pointer-events-none");
+        wishlistModal.classList.remove("opacity-100");
+        document.body.style.overflow = "auto";
+      }
+      function renderWishlistModal() {
+        if (0 === wishlistItemsList.length) {
+          emptyWishlist.classList.remove("hidden");
+          wishlistItems.innerHTML = "";
+          clearWishlistBtn.classList.add("hidden");
+          return;
+        }
+        emptyWishlist.classList.add("hidden");
+        clearWishlistBtn.classList.remove("hidden");
+        wishlistItems.innerHTML = wishlistItemsList
+          .map(
+            (a) =>
+              `<div class="flex items-center gap-4 p-4 rounded-xl border border-gray-200 bg-white"><img src="${
+                a.images[0]
+              }" onerror="this.src='https://placehold.co/100x100/e5e7eb/6b7280?text=Image+Not+Found'" alt="${
+                a.name
+              }" class="w-16 h-16 object-cover rounded-lg" /><div class="flex-grow"><div class="font-semibold">${
+                a.name
+              }</div><div class="text-sm text-gray-600">${
+                a.brand
+              }</div><div class="font-bold text-gray-900">${formatIDR(
+                a.price
+              )}</div></div><div class="flex items-center gap-3"><button onclick="viewProductFromWishlist('${
+                a.id
+              }')" class="px-3 py-2 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-700 transition">Lihat</button><button onclick="toggleWishlist('${
+                a.id
+              }')" class="text-red-500 hover:text-red-700 transition"><svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" /></svg></button></div></div>`
+          )
+          .join("");
+      }
+      function clearWishlist() {
+        SHOES.forEach((a) => (a.isWishlist = !1));
+        wishlistItemsList = [];
+        renderWishlistModal();
+        renderCards(SHOES);
+        updateWishlistToggle();
+      }
+      function viewProductFromWishlist(a) {
+        closeWishlistModal();
+        selectProduct(a);
+        document
+          .getElementById("detail")
+          .scrollIntoView({ behavior: "smooth" });
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const mainHeader = document.getElementById("mainHeader");
+        const headerHeight = mainHeader.offsetHeight;
+        document.body.style.paddingTop = headerHeight + "px";
+
+        const scrollTargets = document.querySelectorAll(".scroll-target");
+        scrollTargets.forEach((target) => {
+          target.style.scrollMarginTop = headerHeight + "px";
+        });
+
+        renderCards(SHOES);
+        populateSlideshow();
+        selectProduct(SHOES[0].id);
+        startSlideshow();
+        updateCartCount();
+        heroSlideshowContainer.addEventListener("click", () => {
+          const a = SHOES[slideshowIndex];
+          selectProduct(a.id);
+          document
+            .getElementById("detail")
+            .scrollIntoView({ behavior: "smooth" });
+        });
+        clearCartBtn.addEventListener("click", clearCart);
+        clearWishlistBtn.addEventListener("click", clearWishlist);
+        search.addEventListener("input", filterProducts);
+        filterBrand.addEventListener("change", filterProducts);
+        sortProducts.addEventListener("change", filterProducts);
+        addCart.addEventListener("click", addToCart);
+        buyNow.addEventListener("click", buyNowHandler);
+        cartBtn.addEventListener("click", openCartModal);
+        wishlistBtn.addEventListener("click", openWishlistModal);
+        wishlistToggle.addEventListener("click", () => {
+          selected && toggleWishlist(selected.id);
+        });
+
+        // --- PERUBAHAN 6: Menambah Event Listener untuk membuka Image Modal ---
+        detailMain.addEventListener("click", () => {
+          openImageModal(detailMain.src);
+        });
+      });
+    </script>
+  </body>
+</html>
